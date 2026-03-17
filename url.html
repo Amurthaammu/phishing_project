@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SecureNet - Phishing URL Scanner</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Arial, Helvetica, sans-serif;
+}
+
+/* BACK BUTTON */
+.backBtn{
+  position:absolute;
+  top:20px;
+  left:20px;
+  padding:10px 18px;
+  border:none;
+  border-radius:8px;
+  background:#38bdf8;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+.backBtn:hover{
+  background:#0ea5e9;
+  transform:scale(1.05);
+  box-shadow:0 5px 15px rgba(0,0,0,0.4);
+}
+
+/* TITLE */
+.topTitle{
+  font-size:40px;
+  color:white;
+  text-align:center;
+  margin-top:40px;
+  font-weight:bold;
+  letter-spacing:1px;
+}
+
+/* BACKGROUND */
+body{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  background: linear-gradient(270deg,#0f172a,#1e3a8a,#2563eb,#7c3aed,#0f172a);
+  background-size:1000% 1000%;
+  animation:gradientMove 12s ease infinite;
+  color:white;
+  padding-bottom:40px;
+}
+
+@keyframes gradientMove{
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+
+/* SCANNER BOX */
+.scannerBox{
+  width:900px;
+  padding:30px;
+  border-radius:15px;
+  background:rgba(255,255,255,0.12);
+  backdrop-filter:blur(10px);
+  box-shadow:0 10px 40px rgba(0,0,0,0.4);
+  animation:fadeIn 1s ease;
+  margin-top:20px;
+}
+
+@keyframes fadeIn{
+  from{opacity:0; transform:translateY(20px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+/* INPUT BOX */
+.inputBox{
+  text-align:center;
+  margin-bottom:20px;
+}
+
+input{
+  width:60%;
+  padding:12px;
+  border-radius:8px;
+  border:none;
+  outline:none;
+  font-size:15px;
+}
+
+button{
+  padding:12px 20px;
+  border:none;
+  border-radius:8px;
+  background:linear-gradient(45deg,#00c6ff,#0072ff);
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  margin-left:10px;
+  transition:0.3s;
+}
+button:hover{
+  transform:scale(1.05);
+  box-shadow:0 5px 20px rgba(0,0,0,0.4);
+}
+
+/* RESULT BOX */
+.resultBox{
+  display:none;
+  padding:20px;
+  border-radius:10px;
+  background:rgba(255,255,255,0.9);
+  color:black;
+  margin-top:20px;
+}
+
+.resultContainer{
+  display:flex;
+  gap:40px;
+}
+
+.infoSection{
+  width:50%;
+}
+
+.graphSection{
+  width:50%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+/* RISK BAR */
+.riskBar{
+  width:100%;
+  height:12px;
+  background:#ddd;
+  border-radius:10px;
+  margin:10px 0;
+}
+.riskFill{
+  height:100%;
+  width:0%;
+  border-radius:10px;
+  background:linear-gradient(90deg,#ef4444,#ff0000);
+  transition:width 1s;
+}
+
+/* THEORY DESCRIPTION */
+.description{
+  max-width:900px;
+  margin-top:40px;
+  padding:25px;
+  border-radius:12px;
+  background:rgba(255,255,255,0.15);
+  backdrop-filter:blur(10px);
+  box-shadow:0 8px 25px rgba(0,0,0,0.3);
+  line-height:1.8;
+  color:white;
+  text-align:justify;
+}
+.description h3{
+  margin-bottom:15px;
+}
+.description p{
+  margin-bottom:15px;
+}
+</style>
+</head>
+
+<body>
+
+<button class="backBtn" onclick="history.back()">⬅ Back</button>
+
+<div class="topTitle">SecureNet Scanner</div>
+
+<div class="scannerBox">
+  <div class="inputBox">
+    <h2>Phishing URL Detection</h2><br>
+    <input id="urlInput" type="text" placeholder="Enter Website URL">
+    <button onclick="checkURL()">Scan</button>
+  </div>
+
+  <div id="resultBox" class="resultBox">
+    <div class="resultContainer">
+      <div class="infoSection">
+        <h3 id="resultTitle"></h3>
+        <p><b>Risk Score:</b> <span id="riskScore"></span>%</p>
+        <div class="riskBar">
+          <div id="riskFill" class="riskFill"></div>
+        </div>
+
+        <h4>Detection Reasons</h4>
+        <ul id="reasonList"></ul>
+
+        <h4>Website Info</h4>
+        <ul id="siteInfo"></ul>
+      </div>
+
+      <div class="graphSection">
+        <canvas id="chart" width="250" height="250"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- THEORY DESCRIPTION -->
+<div class="description">
+    <h3>About SecureNet Phishing URL Scanner</h3>
+
+    <p>
+        The <b>SecureNet Phishing URL Scanner</b> is a web-based security tool designed to help users detect potentially malicious websites before visiting them. 
+        With the increase in phishing attacks, fake websites are commonly used to steal sensitive information such as login credentials, banking details, or personal data. 
+        SecureNet aims to mitigate this risk by analyzing website URLs and providing users with an understandable risk assessment.
+    </p>
+
+    <p>
+        The system evaluates multiple parameters of a URL to estimate its risk. 
+        These include checking whether the website uses secure HTTPS connections, identifying suspicious keywords such as "login" or "verify", analyzing the length of the URL, 
+        counting the number of subdomains, detecting unusual characters or numeric-only domains, and highlighting suspicious top-level domains like ".xyz" or ".club". 
+        Each parameter contributes to an overall risk score ranging from 0 to 100, which indicates how likely a website is to be malicious.
+    </p>
+
+    <p>
+        Once the risk score is calculated, SecureNet presents results in a visually clear format. 
+        The page displays a color-coded risk bar, a descriptive result title indicating whether the website is safe, moderate-risk, or high-risk, 
+        and a list of specific reasons contributing to the risk score. 
+        Additionally, basic website information is provided, such as the domain name, status, and a brief note on trustworthiness. 
+        For safer websites, only essential information is displayed, keeping the interface clean and concise.
+    </p>
+
+    <p>
+        A pie chart is included for visual representation, showing key metrics like Accuracy, Precision, Recall, and Security Score. 
+        While the chart values are illustrative for demonstration purposes, they help users quickly understand the overall security assessment of the scanned website. 
+        This combination of visual and textual feedback enhances comprehension and allows users to make informed decisions about visiting a website.
+    </p>
+
+    <p>
+        SecureNet is especially useful for general internet users, security-conscious individuals, and IT professionals. 
+        It educates users on the factors that make a URL suspicious and promotes safer online browsing habits. 
+        Despite its utility, users should remember that no automated system is foolproof. Highly sophisticated phishing websites may bypass detection, 
+        so exercising caution and cross-verifying URLs remains essential.
+    </p>
+
+    <p>
+        In summary, SecureNet Phishing URL Scanner integrates multiple analytical checks with a user-friendly interface, offering an automated risk assessment along with explanatory details. 
+        By combining risk scoring, detection reasoning, and visual insights, the tool increases cybersecurity awareness and helps prevent phishing attacks.
+    </p>
+</div>
+<script>
+let chart;
+
+async function checkURL(){
+  let url=document.getElementById("urlInput").value;
+  if(url===""){ alert("Enter URL"); return; }
+
+  // Simple URL format validation
+  try{
+    new URL(url);
+  } catch {
+    alert("Enter correct URL format (example: https://example.com)");
+    return;
+  }
+
+  let risk=0;
+  let reasons=[];
+
+  /* HTTPS Check */
+  if(!url.startsWith("https")){
+    risk+=30;
+    reasons.push("No HTTPS (Not Secure)");
+  }
+
+  /* URL Length */
+  if(url.length>60){
+    risk+=10;
+    reasons.push("Long URL");
+  }
+
+  /* Suspicious Keywords */
+  ["login","verify","bank","secure","account"].forEach(word=>{
+    if(url.toLowerCase().includes(word)){
+      risk+=5;
+      reasons.push("Suspicious keyword: "+word);
+    }
+  });
+
+  /* Special Characters */
+  if(url.includes("@") || url.includes("-") || url.includes("_") || (url.split(".").length>4)){
+    risk+=10;
+    reasons.push("Contains special characters or multiple dots");
+  }
+
+  /* Domain & Subdomain Check */
+  let domain=new URL(url).hostname;
+  if(domain.split(".").length>3){
+    risk+=10;
+    reasons.push("Too many subdomains");
+  }
+
+  /* Numeric-only domain (IP) */
+  if(!isNaN(domain.replace(/\./g,''))){
+    risk+=20;
+    reasons.push("Using IP address instead of domain");
+  }
+
+  /* Suspicious TLDs */
+  let tlds = [".xyz", ".top", ".club"];
+  tlds.forEach(tld=>{
+    if(domain.endsWith(tld)){
+      risk+=10;
+      reasons.push("Suspicious Top-Level Domain: "+tld);
+    }
+  });
+
+  if(risk>100) risk=100;
+
+  /* Update Result Display */
+  document.getElementById("riskScore").innerText=risk;
+  document.getElementById("riskFill").style.width=risk+"%";
+
+  let title=document.getElementById("resultTitle");
+  let siteInfoHtml="";
+  if(risk>60){
+    title.innerHTML="⚠ High Risk Phishing Site";
+    title.style.color="red";
+    siteInfoHtml=`
+      <li><b>Domain:</b> ${domain}</li>
+      <li><b>Status:</b> Potentially Malicious</li>
+      <li><b>IP Address:</b> Unknown</li>
+      <li><b>Country:</b> Unknown</li>
+      <li><b>Hosting:</b> Unknown</li>
+    `;
+  } else if(risk>30){
+    title.innerHTML="⚠ Moderate Risk Website";
+    title.style.color="orange";
+    siteInfoHtml=`
+      <li><b>Domain:</b> ${domain}</li>
+      <li><b>Status:</b> Caution Advised</li>
+      <li>Check URL carefully before entering sensitive info.</li>
+    `;
+  } else {
+    title.innerHTML="✔ Safe Website";
+    title.style.color="green";
+    siteInfoHtml=`
+      <li><b>Domain:</b> ${domain}</li>
+      <li><b>Status:</b> Safe</li>
+      <li>This website appears trustworthy. Basic check passed.</li>
+    `;
+  }
+
+  /* Reasons List */
+  let list="";
+  reasons.forEach(r=> list+="<li>"+r+"</li>");
+  document.getElementById("reasonList").innerHTML=list;
+
+  document.getElementById("siteInfo").innerHTML=siteInfoHtml;
+
+  /* Show Result Box */
+  document.getElementById("resultBox").style.display="block";
+
+  /* Chart with Accuracy, Precision, Recall, Security Score */
+  if(chart){ chart.destroy(); }
+
+  let accuracy = Math.floor(Math.random()*10)+90;  // Random demo value
+  let precision = Math.floor(Math.random()*10)+85;
+  let recall = Math.floor(Math.random()*10)+80;
+  let security = 100-risk;
+
+  chart=new Chart(document.getElementById("chart"),{
+    type:'pie',
+    data:{
+      labels:['Accuracy','Precision','Recall','Security Score'],
+      datasets:[{
+        data:[accuracy,precision,recall,security],
+        backgroundColor:['#6366f1','#22c55e','#f59e0b','#ef4444']
+      }]
+    },
+    options:{
+      responsive:false,
+      plugins:{ legend:{labels:{color:"black", font:{size:12}}} }
+    }
+  });
+}
+</script>
+
+</body>
+</html>
